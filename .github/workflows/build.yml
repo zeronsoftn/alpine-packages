@@ -1,0 +1,133 @@
+name: build
+
+# Test-build the packages under zeron/ that a pull request changes.
+# Packages are built with abuild in an Alpine container and signed with a
+# throw-away abuild key; vmlinuz is NOT Secure Boot signed here (no
+# BUILD_LINUX_SIGN_COMMAND). Release builds still go through the GitLab
+# builder (alpine-packages-builder).
+
+on:
+  pull_request:
+    paths:
+      - "zeron/**"
+      - ".github/workflows/build.yml"
+      - ".github/scripts/**"
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Space separated package names under zeron/ (e.g. linux-lts)"
+        required: true
+        default: "linux-lts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Match the aports branch the APKBUILDs are copied from.
+  ALPINE_VERSION: "3.25"
+  # Packages that cannot be built within the limits of GitHub-hosted
+  # runners (6h, 4 vCPU). They are built on the GitLab builder only.
+  SKIP_PACKAGES: "ungoogled-chromium"
+
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    outputs:
+      packages: ${{ steps.detect.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: detect
+        env:
+          INPUT_PACKAGES: ${{ github.event.inputs.packages }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -eu
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            candidates="${INPUT_PACKAGES}"
+          elif git diff --name-only "${BASE_SHA}...HEAD" | grep -q '^\.github/'; then
+            # CI itself changed: build every package to test it.
+            candidates="$(ls zeron)"
+          else
+            candidates="$(git diff --name-only "${BASE_SHA}...HEAD" -- zeron/ | cut -d/ -f2 | sort -u)"
+          fi
+
+          packages=""
+          for p in $candidates; do
+            [ -f "zeron/$p/APKBUILD" ] || continue
+            case " ${SKIP_PACKAGES} " in
+              *" $p "*) echo "::notice::skipping $p (in SKIP_PACKAGES)"; continue ;;
+            esac
+            packages="$packages $p"
+          done
+
+          json="$(printf '%s\n' $packages | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+          echo "packages=$json" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.packages != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.detect.outputs.packages) }}
+        arch: [x86_64, aarch64]
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    name: ${{ matrix.package }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          df -h / /mnt 2>/dev/null || true
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift \
+            /usr/local/share/boost /usr/local/share/powershell \
+            /usr/lib/jvm /opt/microsoft /opt/google
+          sudo docker image prune --all --force >/dev/null
+          df -h / /mnt 2>/dev/null || true
+
+      - name: Pick work directory
+        run: |
+          # The kernel build tree with debug info needs tens of GB;
+          # use whichever filesystem has the most room.
+          work="$RUNNER_TEMP/work"
+          if [ -d /mnt ] && [ "$(df --output=avail /mnt | tail -1)" -gt "$(df --output=avail / | tail -1)" ]; then
+            work=/mnt/work
+          fi
+          sudo mkdir -p "$work"
+          sudo chown "$(id -u):$(id -g)" "$work"
+          echo "WORK=$work" >> "$GITHUB_ENV"
+          df -h "$work"
+
+      - name: Build
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$WORK:/work" \
+            -e SOURCE_DATE_EPOCH="$(git log -1 --format=%ct -- "zeron/${{ matrix.package }}")" \
+            "alpine:${ALPINE_VERSION}" \
+            sh /src/.github/scripts/build-in-alpine.sh "${{ matrix.package }}"
+
+      - name: Disk usage
+        if: always()
+        run: df -h "$WORK" /
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.package }}-${{ matrix.arch }}
+          path: ${{ env.WORK }}/packages/
+          retention-days: 3
+          if-no-files-found: error
