@@ -20,6 +20,7 @@ source="https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$_kernver
 	0001-x86-CPU-AMD-avoid-printing-reset-reasons-on-Xen-domU.patch
 	0006-FROMLIST-x86-tools-Scope-uapi-include-dirs-to-vdso2c.patch
 	0007-FROMLIST-resolve_btfids-preserve-tag-and-parameter-n.patch
+	0008-objtool-size-the-signal-alternate-stack-from-AT_MINSIGSTKSZ.patch
 	spacemit-k1-bpi-f3-usb-power.patch
 	efi-add-an-efi_secure_boot-flag-to-indicate-secure-b.patch
 	efi-lock-down-the-kernel-if-booted-in-secure-boot-mo.patch
@@ -368,6 +369,7 @@ bdde4341c92d24419136c7acfaf5d88672b38d19ca910a8db6deb816fd61a24efddc4109425c7766
 4e72af8e77a555d2a850837b64a525a51d5d118048584dc3ea0d0e8620bb56bf56b69a94aa67dac879b841c9ba033e33d94610da0028fde7b6602ad2fe63f02f  0001-x86-CPU-AMD-avoid-printing-reset-reasons-on-Xen-domU.patch
 55f0045f3dfb3ea71c32cde95e219ae41674219dee677d19841a509ace5337919b974feb2ae47c89b4f3de769bf35eef3a7c13364ecf37c693db8d0702259312  0006-FROMLIST-x86-tools-Scope-uapi-include-dirs-to-vdso2c.patch
 84df2d6df9524925a973f401e2a27faf23533bf9f99445570d925936bbbc3d54cf7f5673724a1c7e19b4e89ba765dd1bf06e0a972f1b7032c2f37a846ca598da  0007-FROMLIST-resolve_btfids-preserve-tag-and-parameter-n.patch
+60a5a1029c3b803941ead2819926a5fee775fb7272ce3808935ed21146964a386a38e296320044b2f77f2bee0b4c89eeaf8dec399b3e1ec768fec03d57eda808  0008-objtool-size-the-signal-alternate-stack-from-AT_MINSIGSTKSZ.patch
 bb0a76d15311762a414e48740c43a003a074bead1b26161ffac2e45cfa947465e2430e3adf2201aef78dd31daef3a9d2b21a1534be664a064d79d01bb8d86197  spacemit-k1-bpi-f3-usb-power.patch
 0912950f10d71637f32965929305c7ea418438bba36c86a746cc6b82cfe3208da71ca74bab2fd7410c3887df06ee195d340fd4a62cc5b4594c5885701e216137  efi-add-an-efi_secure_boot-flag-to-indicate-secure-b.patch
 7c8eedbc34b637f6915b04bcdf130d5b2a944577d916865d0c51b844f78882ac52e066a762e041896b877b6b0daf15ed21f66e3e10c8c6bcbfb5a2b9ddc488ae  efi-lock-down-the-kernel-if-booted-in-secure-boot-mo.patch
