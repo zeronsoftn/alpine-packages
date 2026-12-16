@@ -1,0 +1,53 @@
+Subject: [PATCH] objtool: size the signal alternate stack from AT_MINSIGSTKSZ
+
+init_signal_handler() allocates SIGSTKSZ bytes for the alternate signal
+stack. With musl SIGSTKSZ is the constant 8192, and on CPUs with a large
+XSAVE area (e.g. AMX) the kernel rejects such a small stack, so every
+objtool run fails with:
+
+  error: objtool [signal.c:118]: init_signal_handler: sigaltstack failed: Out of memory
+
+This was hit building on GitHub-hosted x86_64 runners. Add the minimum
+signal stack size reported by the kernel in AT_MINSIGSTKSZ.
+
+This only affects the objtool host tool, not the built kernel.
+---
+--- a/tools/objtool/signal.c
++++ b/tools/objtool/signal.c
+@@ -9,6 +9,8 @@
+ #include <signal.h>
+ #include <unistd.h>
+ #include <sys/resource.h>
++#include <sys/auxv.h>
++#include <elf.h>
+ #include <string.h>
+ 
+ #include <objtool/objtool.h>
+@@ -102,16 +104,25 @@
+ 	int signals[] = {SIGSEGV, SIGBUS, SIGILL, SIGABRT};
+ 	struct sigaction sa;
+ 	stack_t ss;
++	size_t ss_size;
+ 
+ 	if (read_stack_limit())
+ 		return -1;
+ 
+-	ss.ss_sp = malloc(SIGSTKSZ);
++	/*
++	 * SIGSTKSZ is a compile-time constant (8192 on musl), which can be
++	 * smaller than the signal frame the kernel needs on CPUs with a large
++	 * XSAVE area (e.g. AMX), making sigaltstack() fail with ENOMEM.
++	 * Add the kernel-reported minimum on top of it.
++	 */
++	ss_size = SIGSTKSZ + getauxval(AT_MINSIGSTKSZ);
++
++	ss.ss_sp = malloc(ss_size);
+ 	if (!ss.ss_sp) {
+ 		ERROR_GLIBC("malloc");
+ 		return -1;
+ 	}
+-	ss.ss_size = SIGSTKSZ;
++	ss.ss_size = ss_size;
+ 	ss.ss_flags = 0;
+ 
+ 	if (sigaltstack(&ss, NULL) == -1) {

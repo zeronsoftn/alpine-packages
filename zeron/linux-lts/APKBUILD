@@ -2,7 +2,7 @@
 
 _flavor=${FLAVOR:-lts}
 pkgname=linux-$_flavor
-pkgver=6.18.42
+pkgver=7.3.9
 _kernver=${pkgver%.*}
 pkgrel=0
 pkgdesc="Linux lts kernel"
@@ -10,16 +10,22 @@ url="https://www.kernel.org"
 depends="initramfs-generator"
 _depends_dev="perl gmp-dev mpc1-dev mpfr-dev elfutils-dev bash flex bison zstd"
 makedepends="$_depends_dev sed installkernel bc linux-headers linux-firmware-any openssl-dev>3 mawk
-	diffutils elfutils findutils zstd pahole python3 gcc>=13.1.1_git20230624 bpftool"
+	diffutils elfutils findutils grep zstd pahole python3 gcc>=13.1.1_git20230624 bpftool"
 options="!strip !check"
 source="https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$_kernver.tar.xz
-	0001-powerpc-boot-wrapper-Add-z-notext-flag-for-ppc64le.patch
 	0002-x86-Compress-vmlinux-with-zstd-19-instead-of-22.patch
 	0003-kexec-add-kexec_load_disabled-boot-option.patch
 	0004-objtool-respect-AWK-setting.patch
 	0005-powerpc-config-defang-gcc-check-for-stack-protector-.patch
 	0001-x86-CPU-AMD-avoid-printing-reset-reasons-on-Xen-domU.patch
-	sophgo-fixes.patch
+	0006-FROMLIST-x86-tools-Scope-uapi-include-dirs-to-vdso2c.patch
+	0007-FROMLIST-resolve_btfids-preserve-tag-and-parameter-n.patch
+	0008-objtool-size-the-signal-alternate-stack-from-AT_MINSIGSTKSZ.patch
+	spacemit-k1-bpi-f3-usb-power.patch
+	efi-add-an-efi_secure_boot-flag-to-indicate-secure-b.patch
+	efi-lock-down-the-kernel-if-booted-in-secure-boot-mo.patch
+	mtd-disable-slram-and-phram-when-locked-down.patch
+	arm64-add-kernel-config-option-to-lock-down-when.patch
 
 	lts.aarch64.config
 	lts.armv7.config
@@ -69,20 +75,8 @@ fi
 arch="all !armhf"
 license="GPL-2.0-only"
 
-# secfixes:
-#   5.10.4-r0:
-#     - CVE-2020-29568
-#     - CVE-2020-29569
-#   5.15.74-r0:
-#     - CVE-2022-41674
-#     - CVE-2022-42719
-#     - CVE-2022-42720
-#     - CVE-2022-42721
-#     - CVE-2022-42722
-#   6.1.27-r3:
-#     - CVE-2023-32233
-#   6.6.13-r1:
-#     - CVE-46838
+# secfixes are not tracked
+# https://gitlab.alpinelinux.org/alpine/aports/-/work_items/18194
 
 prepare() {
 	default_prepare
@@ -366,26 +360,32 @@ _dev() {
 }
 
 sha512sums="
-0705532d59b0e52ec0f26440af45e4535424a7328acc9384ba58fe2cb333351cb87b21364efd42dde21c9a8759057eb1ce8d97a995324dc8d2d254069281f4c0  patch-6.18.42.patch.xz
-88599ffdec96d150c1feb9b261ba93bb0301a9d0e1ad6bef7aeab1f5372cbfc57d8b43c7e902bd8f76921d1dbd8189663c142ea869e51d0e2b483b150ee00fe0  linux-6.18.tar.xz
-b296717ef0cd63978142b4d47b3bc49faa04daf77e115e702ba611cc254a6e782cdab7d5639e724cd5f029cfb6a3dc33c3036f346d681d1fdfe0df723c7e0321  0001-powerpc-boot-wrapper-Add-z-notext-flag-for-ppc64le.patch
-055e10e7b3e00bb3621389315d5206a8feb5022a1f0dc51c3aa107facfe83d191da05a502a0c62488be7299677a63c1da84f87c42cbf3125788c56db67e810ee  0002-x86-Compress-vmlinux-with-zstd-19-instead-of-22.patch
-e1d2d5358f5b8189236108973395f00eafce8db6d5baaf55025b1360f08ab7cffc930d3818719f220b98e7e8541cc8a7f056611b6e290f224a102c1addbe34ac  0003-kexec-add-kexec_load_disabled-boot-option.patch
-28c83be4c97152001381cd5e3a8acb8552a42d9dac9aaec8f096e3762b7944035aa5a4363fb4602f9bb427c4f72cfd2f996a0a725f7f9e07ab250317985aff9e  0004-objtool-respect-AWK-setting.patch
-5ce79416f8f111c36393718656e3eeb4cb0adccd117dcf661876d1564010e5c58b6351cc4116d187d0a9a838bcca0fecc236d81ac71afb940b89ccb14f21e179  0005-powerpc-config-defang-gcc-check-for-stack-protector-.patch
+a3bdcf7d760af8aa74cdc08e47c76a112320559d65ae5f4878fe19c1fb2a4989d812d6589e844b2049290028936bb5d8b0597cb2cccab296a3eb7be44e640b41  patch-7.3.9.patch.xz
+14b99ea7cc2adc0798a183ac5f3e184587f2496c3b2d1d53b625574389891c69e8be375b5d03875fe859b09ac9314aa15da604087274ba815671135bd6a0e590  linux-7.3.tar.xz
+13de75abaf01ff80be191f80af647f55af6056068aa8e9557de4a3b45d2c6669d7c9c8d3bf5ee67254839988ddf8674a203555fd4d41f56eb3bfabb1a230b8f5  0002-x86-Compress-vmlinux-with-zstd-19-instead-of-22.patch
+72a61f9d24d61948e040b7ff3982e9895d6b3cff92bd8c67bfef74507f8178b863365f6dcdad4e083ca6aae173f02da4df75857269c01ecb7724390e081222cd  0003-kexec-add-kexec_load_disabled-boot-option.patch
+38f1947531389a83fd41d7827c10b1bc563f219331f3dd65df8df1ad5f7323f79415bba481e5a2bbd80ff0edb4699c6cfc612f6447061801c5a0993a74167875  0004-objtool-respect-AWK-setting.patch
+bdde4341c92d24419136c7acfaf5d88672b38d19ca910a8db6deb816fd61a24efddc4109425c7766b6b5b0c49c78cd47d8e3ac7eef2e5d140fff5739bf1c75d2  0005-powerpc-config-defang-gcc-check-for-stack-protector-.patch
 4e72af8e77a555d2a850837b64a525a51d5d118048584dc3ea0d0e8620bb56bf56b69a94aa67dac879b841c9ba033e33d94610da0028fde7b6602ad2fe63f02f  0001-x86-CPU-AMD-avoid-printing-reset-reasons-on-Xen-domU.patch
-855522b816bbb2b0738251cf24714c2566c7aacad39aaf6adcebd0a256d11f64ff2762ecdace0ab1bac38db87fd579863f852f799356a368f057c166e4deb03c  sophgo-fixes.patch
-ab3e5d2fb94ca7d7edba7aa649d873c83a506113dc3630301ab41ee2204060d441386f49b225f5f52b68613772fb954b60a0162baff28c7ffaa8fa31abd70e33  lts.aarch64.config
-4247a9155b73f6ac715e1ca698339c38bade7ecf6966e80716363051c8cb2f5884dd49187450ce4625fcb9ae49743117ec5844596e392d86fc18e3f2b9094079  lts.armv7.config
-beb3955d3360d716d26afbb1de1a3a8482494dc1d5cee6cc6f8f590590a81a669cb8ba014fbced0cc342ff75fca332f58bca07ea648812e0de4b0fc2d11dd7db  lts.loongarch64.config
-9ebc08acf8f0320be7dc01cbad167ca809f82561053af6077ba9485098c64475a59e10a2e0e73f2b3842657f1308ca3fbb67f3c644b5820f390cd5e280db046d  lts.ppc64le.config
-0659b88be8d4c988343c732a45895db390079ad2516fa85fd2b1f6ea68f573ecda503b71fc240500e7403b87e3c4c527febfcf51734c56e8812a8e974a6442fb  lts.riscv64.config
-ad68322f856bdbabc04dc7d00852e3b862c3c136bffc00b8047badc7d4c84045e16558ed9faf9e5152ab82decfd679bd70011c6cbc84627d196ba27809613e51  lts.s390x.config
-4e571d25d854c7d6544968fad069620cb47462cc2dea00013ec6c170fe987aa4d513b1c0cbdb7c6920d92737dd7e56731dc5c25f349c7a0b037be12ba9158ab7  lts.x86.config
-c7a28e021202ac22f2e055926b33792b0ff9374f4128a01e9c2393c46cd3a85f036f2b07813240e432173a9c9475c7728bc029578377e20998a6ee3a41ae4cc4  lts.x86_64.config
-70f8d1df4bdcacae0f284aa8aec98659512a3f07c45bbc4729d3bc1c6fbd6cc9f6c41a2363e7b88c19a8f4be99a576d22e23f1b697271d35d55d1633d5f02564  virt.aarch64.config
-ee84048bee53d69f15dda75de6a0870f4524b296d79b922091e2145d6ff601adf184dc8218f0f60398ed3465b0c1e99082242ceddb007457333659fe5de78437  virt.armv7.config
-84447ab6efef5f6f24daa0854221ca6f8c04b48d7c3cdb4978ff1193b73d4bdbec9c699c65e8ef7e7ab7235ceec2d805af7dbe93dec7258228651a100b38c6e1  virt.ppc64le.config
-371ef5dcd90eb169ebed623fd7a1cc4030f00a821898884127029c122ffefc7c61b090e13314aae742f3c0563db75903c281ffc3b35cce7996c333834665dd8a  virt.x86.config
-6a294bf98a2fca1adaee7bcfb607d0f25e059f3a35bd5c483ab9b56b852073876c2a769af354a392d5f608060734d78f35efe71b407b64023d6d96ab5148e153  virt.x86_64.config
+55f0045f3dfb3ea71c32cde95e219ae41674219dee677d19841a509ace5337919b974feb2ae47c89b4f3de769bf35eef3a7c13364ecf37c693db8d0702259312  0006-FROMLIST-x86-tools-Scope-uapi-include-dirs-to-vdso2c.patch
+84df2d6df9524925a973f401e2a27faf23533bf9f99445570d925936bbbc3d54cf7f5673724a1c7e19b4e89ba765dd1bf06e0a972f1b7032c2f37a846ca598da  0007-FROMLIST-resolve_btfids-preserve-tag-and-parameter-n.patch
+60a5a1029c3b803941ead2819926a5fee775fb7272ce3808935ed21146964a386a38e296320044b2f77f2bee0b4c89eeaf8dec399b3e1ec768fec03d57eda808  0008-objtool-size-the-signal-alternate-stack-from-AT_MINSIGSTKSZ.patch
+bb0a76d15311762a414e48740c43a003a074bead1b26161ffac2e45cfa947465e2430e3adf2201aef78dd31daef3a9d2b21a1534be664a064d79d01bb8d86197  spacemit-k1-bpi-f3-usb-power.patch
+0912950f10d71637f32965929305c7ea418438bba36c86a746cc6b82cfe3208da71ca74bab2fd7410c3887df06ee195d340fd4a62cc5b4594c5885701e216137  efi-add-an-efi_secure_boot-flag-to-indicate-secure-b.patch
+7c8eedbc34b637f6915b04bcdf130d5b2a944577d916865d0c51b844f78882ac52e066a762e041896b877b6b0daf15ed21f66e3e10c8c6bcbfb5a2b9ddc488ae  efi-lock-down-the-kernel-if-booted-in-secure-boot-mo.patch
+4ee571353d3968de76f38fa03b0553e4165ddd11f742afffa528f946a8a1119761fa40bd4e9fa05d993ac2ea1acee5c6972e330083854e35b66dc7f84aecdcc6  mtd-disable-slram-and-phram-when-locked-down.patch
+03f4fc2f162060bc292ad8c656e78e60b88b93afbd5504073897c06688c10cb80f9baec0cf9e28708f99a8cecae4e6718a034481dddd50be73d66a55cab2895f  arm64-add-kernel-config-option-to-lock-down-when.patch
+3ce060a83c7f94f7a5945891a96406330944c5b752d165a7392a1df10b0c4eccca93031ea01dbd76ba9c77aa5e08fa70364f11a26791b30530a86b2349b755b2  lts.aarch64.config
+8ca2149705021e14e6a42914c08b5aa102e05c5b3927ae5a4cf0d82971a1765b92e376fb568949b98c3a2c61bf2f766fac0f2fb5f7cb7eeb5c28e248ae5adf9c  lts.armv7.config
+ec097f37ddce6d635db666fe729329e9bab25625baaf2d77b3d4cd20acca0ebb43ea749c12eb42ec2f96713e202cb67d66aa2599c2f0563ad9fcc3b26f164bdf  lts.loongarch64.config
+cd49a79511ea7ebc730b58bfac4808c3f424ee69c0bee66aac50a227880ef9a5de0c6df1b12d970d355f967e700784240a06e77f401fb688dd037d6a51ad8541  lts.ppc64le.config
+5cbee633e9b59519eaac7a3bbe69643d152832c74f8ab3b2b8d0dec7acf661c9c59daa2ee4d1ab8ef431207f35029207cc63c703171dbfba9b091517fca594f6  lts.riscv64.config
+fcd538910e89b5f850d958ac333423f6175dc32e8967eace483e6de98869df01adf5f72769c7d24b7e6ca83baf90d290af79b1fb477339126c524b3b19469670  lts.s390x.config
+d7cae1c1421f58ce59ed83084f19118c56a49c6c6d902cb69438bea9fa497cc6b113b0f445a757e8b0d2019c8d6c79645dc16621055c94d1a90954ab9df23382  lts.x86.config
+d39f353bda583999f5db7dea0544d910498bf6c9940079ebf45aeb235164d85c0aa98e997dc11fec4987a8d6624616db3329665be11081628520e7343f0800f1  lts.x86_64.config
+e76983f4e573794b9105d8e2c45c4362aa23cb2ef4fe0226e8c905d7aca92ffbbfd9af545bfe1a30e257558fb5a8950f1d88e1fe5730202d0f911e4781611884  virt.aarch64.config
+b06ba408453e496d4cf79d4934de2cf64c178e1b5c6cb3fa98a2127da780070820c1b86b84189cc967aa46a49e3a4fc8a069a8fba02dce79e45a3ad3f6f6c131  virt.armv7.config
+102740961e876e111037329c9d549ae97b1b880b955fdbc75abdb54b79cd812a6e415858c24803cbcedd3ed2f9551e574af353dd3a7addafb5ee970b91e46d78  virt.ppc64le.config
+0aa82421f2414dc9fdc8c34930949151d9205ffa4a224cbc8e3741354a6c8d1ef8a347ae1fee1f3b67748ae0855eb970388759353d29fc1844157008d85a5a7c  virt.x86.config
+d16d46720297a4623128b981e2c084f781280d6a218b75a13bd913700220fbba250dab4ebfb965f53ae642e20fda8dd89bb6d88081341b306fafcb88d788067a  virt.x86_64.config
 "
